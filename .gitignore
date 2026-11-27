@@ -1,0 +1,28 @@
+# ===== حزم npm: بتتنزّل تاني بـ npm install، فمش لازم تترفع (حجمها بالمئات الميجا) =====
+node_modules/
+
+# ===== ناتج البناء (بيتولّد بـ npm run build) =====
+dist/
+dist-ssr/
+
+# ===== إعدادات خاصة بجهازك أو فيها أسرار: ما تترفعش أبداً =====
+# بنستخدم .env.development.local لو عايز تغيّر BACKEND_URL على جهازك بدون ما تأثر على الفريق.
+.env
+.env.local
+.env.*.local
+*.local
+
+# ===== سجلات =====
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# ===== ملفات المحررات ونظام التشغيل =====
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.suo
+*.sw?

@@ -1,0 +1,69 @@
+import { api, ApiError } from './client.js';
+import { ENDPOINTS } from './config.js';
+import { tokenStorage } from '../utils/tokenStorage.js';
+import { userFromToken, isTokenExpired } from '../utils/jwt.js';
+import { mockAuth } from './mock/mockAuth.js';
+
+// خدمة المصادقة: الشاشات بتنادي الدوال دي بس.
+// VITE_USE_MOCK=true باك اند وهمي محلي | false الـ .NET الحقيقي. الشاشات نفسها ما بتتغيّرش.
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
+
+const toRoles = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
+const rolesOf = (user) => toRoles(user?.roles ?? user?.role);
+
+// بنقبل أكتر من شكل لرد الدخول علشان الباك اند ما يضطرش يتطابق معانا حرفياً:
+//  { token, user }  أو  { accessToken }  أو  { token } بس (وساعتها بنقرا المستخدم من الـ JWT نفسه).
+function buildSession(data) {
+  const token = data?.token ?? data?.accessToken ?? data?.jwt;
+  if (!token) throw new ApiError('The server did not return a login token.', 500);
+  const fromJwt = userFromToken(token) ?? {};
+  const fromServer = data.user ?? {};
+  const roles = toRoles(fromServer.roles ?? fromServer.role);
+  const user = { ...fromJwt, ...fromServer, roles: roles.length ? roles : fromJwt.roles ?? [] };
+  user.role = user.roles[0]; // role = أول دور، للراحة في العرض
+  return { token, user };
+}
+
+async function loginWith(endpoint, credentials, mockFn) {
+  // auth: false لأن المستخدم لسه معندوش توكن وقت الدخول
+  const data = USE_MOCK ? await mockFn(credentials) : await api.post(endpoint, credentials, { auth: false });
+  const { token, user } = buildSession(data);
+  tokenStorage.save(token, user); // نحفظ الجلسة بعد النجاح
+  return user;
+}
+
+export const authService = {
+  login: (c) => loginWith(ENDPOINTS.auth.login, { email: c.email, password: c.password }, mockAuth.login),
+
+  adminLogin: async (c) => {
+    const user = await loginWith(ENDPOINTS.auth.adminLogin, { email: c.email, password: c.password }, mockAuth.adminLogin);
+    // حزام أمان في الواجهة: لو السيرفر قَبِل حساب مش أدمن، ما ندخلوش (والـ .NET لازم يرفضه من عنده برضه)
+    if (!authService.hasRole('Admin')) {
+      tokenStorage.clear();
+      throw new ApiError('This account does not have admin access.', 403);
+    }
+    return user;
+  },
+
+  register: ({ fullName, email, password, confirmPassword }) =>
+    USE_MOCK
+      ? mockAuth.register({ fullName, email, password })
+      : api.post(ENDPOINTS.auth.register, { fullName, email, password, confirmPassword }, { auth: false }),
+
+  forgotPassword: ({ email }) =>
+    USE_MOCK ? mockAuth.forgotPassword() : api.post(ENDPOINTS.auth.forgotPassword, { email }, { auth: false }),
+
+  logout: () => tokenStorage.clear(),
+  getCurrentUser: () => tokenStorage.getUser(),
+
+  // مسجّل = فيه توكن وما انتهتش صلاحيته (لو انتهت بنمسح الجلسة)
+  isAuthenticated: () => {
+    const token = tokenStorage.getToken();
+    if (!token) return false;
+    if (isTokenExpired(token)) { tokenStorage.clear(); return false; }
+    return true;
+  },
+
+  // مقارنة الدور بدون حساسية لحالة الحروف (Admin = admin) وبتدعم أكتر من دور
+  hasRole: (role) => rolesOf(tokenStorage.getUser()).some((r) => String(r).toLowerCase() === role.toLowerCase()),
+};

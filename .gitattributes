@@ -1,0 +1,2 @@
+# توحيد نهايات الأسطر (LF) علشان ويندوز ما يطلّعش تحذيرات "LF will be replaced by CRLF" ولا فروق وهمية.
+* text=auto eol=lf
