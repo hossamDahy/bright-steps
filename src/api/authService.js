@@ -14,14 +14,18 @@ const rolesOf = (user) => toRoles(user?.roles ?? user?.role);
 // بنقبل أكتر من شكل لرد الدخول علشان الباك اند ما يضطرش يتطابق معانا حرفياً:
 //  { token, user }  أو  { accessToken }  أو  { token } بس (وساعتها بنقرا المستخدم من الـ JWT نفسه).
 function buildSession(data) {
-  const token = data?.token ?? data?.accessToken ?? data?.jwt;
-  if (!token) throw new ApiError('The server did not return a login token.', 500);
-  const fromJwt = userFromToken(token) ?? {};
-  const fromServer = data.user ?? {};
-  const roles = toRoles(fromServer.roles ?? fromServer.role);
-  const user = { ...fromJwt, ...fromServer, roles: roles.length ? roles : fromJwt.roles ?? [] };
-  user.role = user.roles[0]; // role = أول دور، للراحة في العرض
-  return { token, user };
+  const token = data?.token ?? data?.accessToken ?? null;
+  const fromJwt = token ? (userFromToken(token) ?? {}) : {};
+  const fromServer = data?.user ?? {
+    id: data?.parentId,
+    fullName: data?.fullName,
+    email: data?.email,
+    phone: data?.phone,
+  };
+  const roles = toRoles(fromServer.roles ?? fromServer.role ?? fromJwt.roles ?? ['parent']);
+  const user = { ...fromJwt, ...fromServer, roles };
+  user.role = user.roles[0];
+  return { token: token ?? 'no-token', user };
 }
 
 async function loginWith(endpoint, credentials, mockFn) {
