@@ -7,7 +7,7 @@ import { authService } from '../api/authService.js';
 
 export default function RegisterPage() {
   const navigate = useNavigate();
-  const [values, setValues] = useState({ fullName: '', email: '', password: '', confirmPassword: '' });
+  const [values, setValues] = useState({ fullName: '', email: '', password: '', confirmPassword: '', phone: '' });
   const [localErrors, setLocalErrors] = useState({}); // أخطاء التحقق في الفرونت قبل ما نبعت للسيرفر
   const { loading, error, fieldErrors, submit } = useSubmit(authService.register);
 
@@ -39,6 +39,7 @@ export default function RegisterPage() {
       <form className="auth__form" onSubmit={handleSubmit} noValidate>
         <Field name="fullName" placeholder="Full Name" autoComplete="name" value={values.fullName} onChange={handleChange} error={err('fullName')} required />
         <Field type="email" name="email" placeholder="Email" autoComplete="email" value={values.email} onChange={handleChange} error={err('email')} required />
+        <Field type="tel" name="phone" placeholder="Phone Number" autoComplete="tel" value={values.phone} onChange={handleChange} error={err('phone')} required />
         <Field type="password" name="password" placeholder="Password" autoComplete="new-password" value={values.password} onChange={handleChange} error={err('password')} required />
         <Field type="password" name="confirmPassword" placeholder="Confirm Password" autoComplete="new-password" value={values.confirmPassword} onChange={handleChange} error={err('confirmPassword')} required />
         {error && <p role="alert" className="auth__alert auth__alert--error">{error}</p>}

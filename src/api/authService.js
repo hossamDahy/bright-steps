@@ -49,14 +49,17 @@ export const authService = {
     return user;
   },
 
- register: ({ fullName, email, password, confirmPassword, phone }) =>
-  USE_MOCK
-    ? mockAuth.register({ fullName, email, password })
-    : api.post(
-        ENDPOINTS.auth.register,
-        { fullName, email, password, confirmPassword, phone },
-        { auth: false }
-      ),
+  register: ({ fullName, email, password, phone }) => {
+    if (USE_MOCK) return mockAuth.register({ fullName, email, password });
+    const parts = String(fullName || '').trim().split(/\s+/);
+    const firstName = parts[0] || '';
+    const lastName = parts.slice(1).join(' ');
+    return api.post(
+      ENDPOINTS.auth.register,
+      { firstName, lastName, email, password, phone },
+      { auth: false }
+    );
+  },
 
   forgotPassword: ({ email }) =>
     USE_MOCK ? mockAuth.forgotPassword() : api.post(ENDPOINTS.auth.forgotPassword, { email }, { auth: false }),
