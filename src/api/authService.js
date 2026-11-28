@@ -49,10 +49,14 @@ export const authService = {
     return user;
   },
 
-  register: ({ fullName, email, password, confirmPassword }) =>
-    USE_MOCK
-      ? mockAuth.register({ fullName, email, password })
-      : api.post(ENDPOINTS.auth.register, { fullName, email, password, confirmPassword }, { auth: false }),
+ register: ({ fullName, email, password, confirmPassword, phone }) =>
+  USE_MOCK
+    ? mockAuth.register({ fullName, email, password })
+    : api.post(
+        ENDPOINTS.auth.register,
+        { fullName, email, password, confirmPassword, phone },
+        { auth: false }
+      ),
 
   forgotPassword: ({ email }) =>
     USE_MOCK ? mockAuth.forgotPassword() : api.post(ENDPOINTS.auth.forgotPassword, { email }, { auth: false }),
