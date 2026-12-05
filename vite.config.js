@@ -18,7 +18,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
     // host: true = السيرفر يتفتح على الشبكة المحلية (للتجربة من الموبايل)
-    server: { host: true, proxy },
+      server: { host: true, proxy, watch: { ignored: ['**/.vs/**'] } },
     preview: { proxy }, // نفس الـ proxy لأمر npm run preview
   };
 });
