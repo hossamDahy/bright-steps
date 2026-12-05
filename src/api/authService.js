@@ -14,67 +14,67 @@ const rolesOf = (user) => toRoles(user?.roles ?? user?.role);
 // بنقبل أكتر من شكل لرد الدخول علشان الباك اند ما يضطرش يتطابق معانا حرفياً:
 //  { token, user }  أو  { accessToken }  أو  { token } بس (وساعتها بنقرا المستخدم من الـ JWT نفسه).
 function buildSession(data) {
-  const token = data?.token ?? data?.accessToken ?? null;
-  const fromJwt = token ? (userFromToken(token) ?? {}) : {};
-  const fromServer = data?.user ?? {
-    id: data?.parentId,
-    fullName: data?.fullName,
-    email: data?.email,
-    phone: data?.phone,
-  };
-  const roles = toRoles(fromServer.roles ?? fromServer.role ?? fromJwt.roles ?? ['parent']);
-  const user = { ...fromJwt, ...fromServer, roles };
-  user.role = user.roles[0];
-  return { token: token ?? 'no-token', user };
+    const token = data?.token ?? data?.accessToken ?? null;
+    const fromJwt = token ? (userFromToken(token) ?? {}) : {};
+    const fromServer = data?.user ?? {
+        id: data?.parentId,
+        fullName: data?.fullName,
+        email: data?.email,
+        phone: data?.phone,
+    };
+    const roles = toRoles(fromServer.roles ?? fromServer.role ?? fromJwt.roles ?? ['parent']);
+    const user = { ...fromJwt, ...fromServer, roles };
+    user.role = user.roles[0];
+    return { token: token ?? 'no-token', user };
 }
 
 async function loginWith(endpoint, credentials, mockFn) {
-  // auth: false لأن المستخدم لسه معندوش توكن وقت الدخول
-  const data = USE_MOCK ? await mockFn(credentials) : await api.post(endpoint, credentials, { auth: false });
-  const { token, user } = buildSession(data);
-  tokenStorage.save(token, user); // نحفظ الجلسة بعد النجاح
-  return user;
+    // auth: false لأن المستخدم لسه معندوش توكن وقت الدخول
+    const data = USE_MOCK ? await mockFn(credentials) : await api.post(endpoint, credentials, { auth: false });
+    const { token, user } = buildSession(data);
+    tokenStorage.save(token, user); // نحفظ الجلسة بعد النجاح
+    return user;
 }
 
 export const authService = {
-  login: (c) => loginWith(ENDPOINTS.auth.login, { email: c.email, password: c.password }, mockAuth.login),
+    login: (c) => loginWith(ENDPOINTS.auth.login, { email: c.email, password: c.password }, mockAuth.login),
 
-  adminLogin: async (c) => {
-    const user = await loginWith(ENDPOINTS.auth.adminLogin, { email: c.email, password: c.password }, mockAuth.adminLogin);
-    // حزام أمان في الواجهة: لو السيرفر قَبِل حساب مش أدمن، ما ندخلوش (والـ .NET لازم يرفضه من عنده برضه)
-    if (!authService.hasRole('Admin')) {
-      tokenStorage.clear();
-      throw new ApiError('This account does not have admin access.', 403);
-    }
-    return user;
-  },
+    adminLogin: async (c) => {
+        const user = await loginWith(ENDPOINTS.auth.adminLogin, { email: c.email, password: c.password }, mockAuth.adminLogin);
+        // حزام أمان في الواجهة: لو السيرفر قَبِل حساب مش أدمن، ما ندخلوش (والـ .NET لازم يرفضه من عنده برضه)
+        if (!authService.hasRole('Admin')) {
+            tokenStorage.clear();
+            throw new ApiError('This account does not have admin access.', 403);
+        }
+        return user;
+    },
 
-  register: ({ fullName, email, password, phone }) => {
-    if (USE_MOCK) return mockAuth.register({ fullName, email, password });
-    const parts = String(fullName || '').trim().split(/\s+/);
-    const firstName = parts[0] || '';
-    const lastName = parts.slice(1).join(' ');
-    return api.post(
-      ENDPOINTS.auth.register,
-      { firstName, lastName, email, password, phone },
-      { auth: false }
-    );
-  },
+    register: ({ fullName, email, password, phone }) => {
+        if (USE_MOCK) return mockAuth.register({ fullName, email, password });
+        const parts = String(fullName || '').trim().split(/\s+/);
+        const firstName = parts[0] || '';
+        const lastName = parts.slice(1).join(' ');
+        return api.post(
+            ENDPOINTS.auth.register,
+            { firstName, lastName, email, password, phone },
+            { auth: false }
+        );
+    },
 
-  forgotPassword: ({ email }) =>
-    USE_MOCK ? mockAuth.forgotPassword() : api.post(ENDPOINTS.auth.forgotPassword, { email }, { auth: false }),
+    forgotPassword: ({ email }) =>
+        USE_MOCK ? mockAuth.forgotPassword() : api.post(ENDPOINTS.auth.forgotPassword, { emailOrPhone: email }, { auth: false }),
 
-  logout: () => tokenStorage.clear(),
-  getCurrentUser: () => tokenStorage.getUser(),
+    logout: () => tokenStorage.clear(),
+    getCurrentUser: () => tokenStorage.getUser(),
 
-  // مسجّل = فيه توكن وما انتهتش صلاحيته (لو انتهت بنمسح الجلسة)
-  isAuthenticated: () => {
-    const token = tokenStorage.getToken();
-    if (!token) return false;
-    if (isTokenExpired(token)) { tokenStorage.clear(); return false; }
-    return true;
-  },
+    // مسجّل = فيه توكن وما انتهتش صلاحيته (لو انتهت بنمسح الجلسة)
+    isAuthenticated: () => {
+        const token = tokenStorage.getToken();
+        if (!token) return false;
+        if (isTokenExpired(token)) { tokenStorage.clear(); return false; }
+        return true;
+    },
 
-  // مقارنة الدور بدون حساسية لحالة الحروف (Admin = admin) وبتدعم أكتر من دور
-  hasRole: (role) => rolesOf(tokenStorage.getUser()).some((r) => String(r).toLowerCase() === role.toLowerCase()),
+    // مقارنة الدور بدون حساسية لحالة الحروف (Admin = admin) وبتدعم أكتر من دور
+    hasRole: (role) => rolesOf(tokenStorage.getUser()).some((r) => String(r).toLowerCase() === role.toLowerCase()),
 };
